@@ -1,171 +1,271 @@
-# 成熟居住社区无人机配送设施选址评估工具
+# Drone Delivery Facility Siting Evaluation Tool
 
-一个面向课程论文、社区规划作业和早期方案比选的本地桌面原型工具。它用于评估成熟居住社区中无人机外卖配送柜、固定接收点或取餐点的潜在布置位置。
+**中文说明见下方。**
 
-本工具不是完整 GIS，也不是工程级无人机飞行仿真。它的目标是把“空间标注、参数设置、适宜性评分、热力图和候选区导出”放进一个可以直接操作的轻量软件里。
+This repository contains a lightweight desktop prototype for evaluating potential locations of drone delivery receiving facilities in mature residential communities. It is designed for course-level research, early-stage spatial analysis, and methodological demonstration.
 
-## 核心功能
+The tool uses a rule-based raster grid rather than a full GIS workflow. Users can import a base map, annotate spatial layers on a regular grid, adjust evaluation parameters, calculate suitability scores, and export heatmaps and candidate zones.
 
-- 导入社区底图，并把研究范围划分为规则栅格。
-- 支持底图平移、缩放、旋转，用底图作为标注参考。
-- 支持基底空间类型标注：可步行区域、建筑、可穿行建筑、车行道路、绿地、不建议使用区域等。
-- 支持属性图层标注：住宅出入口、窗面/敏感区、树冠、禁飞/高风险区、可整合改造设施等。
-- 支持单格、圆形笔刷、矩形、多边形、旋转矩形和整体移动标注。
-- 支持撤回/重做、画布缩放和平移。
-- 基于规则栅格计算五类适宜性指标，并输出总适宜性。
-- 默认将高分格聚类为“候选区”，避免输出大量相邻候选点。
-- 一键导出基底图、属性图、适宜性热力图、候选区图和候选区分项柱状图。
-- 支持保存和读取项目，保留底图、标注、图层颜色和底图变换参数。
+## Features
 
-## 适用场景
+- Import a reference base map for manual annotation.
+- Define grid size and cell resolution, such as 1 m/cell or 0.5 m/cell.
+- Annotate mutually exclusive base space types.
+- Annotate overlapping attribute layers.
+- Edit with single-cell painting, circular brush, rectangle, polygon, rotated rectangle, and selection move tools.
+- Pan and zoom the annotation canvas.
+- Save and load project files.
+- Calculate five suitability indicators:
+  - Accessibility
+  - Low disturbance
+  - Physical feasibility
+  - Facility integration
+  - Low renovation cost
+- Generate total suitability and single-indicator heatmaps.
+- Cluster high-scoring cells into candidate zones.
+- Export base maps, attribute maps, heatmaps, candidate-zone maps, and candidate-zone summary charts.
 
-本工具适合：
+## Intended Use
 
-- 城市规划、社区更新、智慧物流相关课程作业。
-- 成熟居住社区内无人机配送设施的初步选址比较。
-- 用可视化方式讨论不同位置的便利性、扰民性、空间可实施性和改造成本。
+The tool is intended for preliminary siting evaluation of:
 
-本工具不适合直接用于：
+- drone delivery pickup cabinets;
+- fixed receiving points;
+- community pickup locations;
+- small receiving facilities integrated with gatehouses, parcel stations, or service rooms.
 
-- 真实空域审批。
-- 工程级无人机航线设计。
-- 精确噪声传播模拟。
-- 具有法律效力的设施落位决策。
+It is not intended for:
 
-## 快速运行
+- regulatory airspace approval;
+- engineering-level drone route simulation;
+- precise acoustic simulation;
+- legally binding facility placement decisions.
 
-### 方式一：直接运行 Python 源码
+## Installation
+
+Python 3.10 or later is recommended.
 
 ```bash
 pip install -r requirements_gui.txt
 python app_gui.py
 ```
 
-Windows 用户也可以双击：
+## Repository Structure
 
 ```text
-run_gui.bat
+app_gui.py                 Main desktop GUI application
+modules/
+  annotation.py            Layer definitions, color handling, serialization
+  grid.py                  Grid and background image utilities
+  parameters.py            Default parameters and weighting scenarios
+  scoring.py               Suitability calculation engine
+  visualization.py         Heatmap and export rendering
+docs/
+  METHODOLOGY.md           Methodology and scoring logic
+requirements_gui.txt       Runtime dependencies
+LICENSE                    MIT License
 ```
 
-### 方式二：打包成 exe 后运行
+## Spatial Layers
 
-如果要发给不会使用 Python 的同学，可以在 Windows 上双击：
+### Base Space Types
+
+Each grid cell can have only one base type.
+
+| Type | Role in Evaluation |
+|---|---|
+| Walkable area | Main candidate surface |
+| Building | Excluded by default |
+| Permeable building | Can participate in the walking network |
+| Walkable vehicle road | Can participate in walking network, not a facility location |
+| Non-walkable vehicle road | Excluded |
+| Non-walkable green space | Can be considered as convertible space with renovation cost |
+| Not-recommended area | Low-priority candidate surface |
+
+### Attribute Layers
+
+Attribute layers can overlap.
+
+| Attribute | Role in Evaluation |
+|---|---|
+| Residential entrance | Origins for walking accessibility calculation |
+| Window / sensitive facade | Used for exclusion and disturbance scoring |
+| Tree canopy | Adds renovation penalty |
+| No-fly / high-risk area | Excluded |
+| Integrable or redevelopable facility | Can become a candidate surface and improves integration |
+
+## Scoring Method
+
+The evaluation has two steps.
+
+1. **Hard constraints** remove clearly unsuitable cells, such as high-risk areas, vehicle-road carriageways, cells too close to sensitive windows, and cells without sufficient local buffer space.
+2. **Soft scoring** assigns each remaining cell a score from 1 to 5 under five indicators.
+
+The final score is calculated as:
 
 ```text
-build_exe.bat
+Final Score =
+w1 * Accessibility
++ w2 * Low Disturbance
++ w3 * Physical Feasibility
++ w4 * Facility Integration
++ w5 * Low Renovation Cost
 ```
 
-打包完成后会生成：
+Default balanced weights:
 
-```text
-dist/DroneSitingTool/
-```
+| Indicator | Weight |
+|---|---:|
+| Accessibility | 0.25 |
+| Low disturbance | 0.25 |
+| Physical feasibility | 0.22 |
+| Facility integration | 0.16 |
+| Low renovation cost | 0.12 |
 
-把整个 `DroneSitingTool` 文件夹压缩发给同学。同学解压后双击：
+See [docs/METHODOLOGY.md](docs/METHODOLOGY.md) for more details.
 
-```text
-DroneSitingTool.exe
-```
+## Default Parameters
 
-注意：不要只发送 exe 文件，必须发送整个文件夹。
+| Parameter | Default |
+|---|---:|
+| Ideal walking distance | 50 m |
+| Maximum acceptable walking distance | 100 m |
+| Window exclusion distance | 5 m |
+| Window penalty distance | 30 m |
+| Facility integration distance | 60 m |
+| Feasibility radius | 5 m |
+| Candidate buffer radius | 3 m |
+| Candidate-zone threshold | 4.4 |
 
-## 发布到 GitHub
+## License
 
-如果本机已经安装并登录 GitHub CLI，可以双击：
+This project is released under the MIT License.
 
-```text
-publish_to_github.bat
-```
+---
 
-脚本会询问仓库名和公开/私有状态，然后自动创建 GitHub 仓库并推送当前项目。
+# 无人机配送设施选址评估工具
 
-如果没有安装 GitHub CLI，可以先运行：
+本仓库是一个面向成熟居住社区无人机配送接收设施选址评估的轻量级桌面原型工具。它适用于课程论文、早期空间分析和方法展示。
+
+工具采用基于规则的栅格评价方法，而不是完整 GIS 流程。用户可以导入底图，在规则栅格上手动标注空间图层，调整评价参数，计算适宜性得分，并导出热力图和候选区。
+
+## 主要功能
+
+- 导入底图作为标注参考。
+- 设置栅格规模和单元格分辨率，例如 1 米/格或 0.5 米/格。
+- 标注互斥的基底空间类型。
+- 标注可叠加的属性图层。
+- 支持单格、圆形笔刷、矩形、多边形、旋转矩形和选区移动。
+- 支持画布平移和缩放。
+- 支持项目保存和读取。
+- 计算五类适宜性指标：
+  - 取餐便利性
+  - 低扰民性
+  - 空间可实施性
+  - 协同整合性
+  - 低改造成本
+- 生成总适宜性热力图和单项适宜性热力图。
+- 将高分栅格聚类为候选区。
+- 导出基底图、属性图、热力图、候选区图和候选区分项统计图。
+
+## 适用范围
+
+本工具用于初步评价以下设施的潜在位置：
+
+- 无人机配送柜；
+- 固定接收点；
+- 社区取餐点；
+- 与门岗、快递驿站、社区服务空间整合的小型接收设施。
+
+本工具不用于：
+
+- 真实空域审批；
+- 工程级无人机航线仿真；
+- 精确噪声传播模拟；
+- 具有法律效力的设施落位决策。
+
+## 安装与运行
+
+建议使用 Python 3.10 或更高版本。
 
 ```bash
-winget install GitHub.cli
-gh auth login
+pip install -r requirements_gui.txt
+python app_gui.py
 ```
 
-也可以手动在 GitHub 网页中新建一个空仓库，然后执行：
+## 仓库结构
 
-```bash
-git remote add origin https://github.com/<your-name>/<repo-name>.git
-git push -u origin main
+```text
+app_gui.py                 桌面 GUI 主程序
+modules/
+  annotation.py            图层定义、颜色处理、项目序列化
+  grid.py                  栅格和底图辅助函数
+  parameters.py            默认参数和权重情景
+  scoring.py               适宜性计算核心
+  visualization.py         热力图和导出图渲染
+docs/
+  METHODOLOGY.md           方法与评分逻辑说明
+requirements_gui.txt       运行依赖
+LICENSE                    MIT 许可证
 ```
 
-## 基本使用流程
-
-1. 在“项目”页设置栅格宽度、高度和单元格尺寸。
-2. 上传底图，并在“底图调整模式”中平移、缩放或旋转底图。
-3. 在“标注”页先绘制基底空间类型。
-4. 再绘制属性图层，例如住宅出入口、窗面/敏感区、可整合改造设施等。
-5. 在“图层”页检查图层显示和颜色。
-6. 在“参数”页选择权重情景，或保留默认参数。
-7. 在“计算导出”页点击“运行适宜性计算”。
-8. 查看总适宜性热力图、单项热力图和候选区。
-9. 点击“一键导出全部适宜性图”。
-
-详细操作见：
-
-- [用户使用说明](docs/USER_GUIDE.md)
-- [打包说明](docs/PACKAGING.md)
-- [算法说明](docs/METHODOLOGY.md)
-
-## 主要标注图层
+## 空间图层
 
 ### 基底空间类型
 
-基底空间类型互斥，每个栅格只能属于一种类型。新项目默认全图为“可步行区域”。
+每个栅格只能属于一种基底空间类型。
 
-| 类型 | 含义 | 计算处理 |
-|---|---|---|
-| 可步行区域 | 普通可步行开放空间 | 主要候选面 |
-| 建筑 | 普通建筑 | 默认不参与候选 |
-| 可穿行建筑 | 如底层架空 | 可参与步行网络，一般不作为设施点 |
-| 可步行车行道路 | 可借道通行的车行空间 | 可参与步行网络，不作为设施点 |
-| 不可步行车行道路 | 不适合人行或设施布置 | 不作为候选 |
-| 不可步行绿地 | 可被视为可改造空间 | 可参与评价，但有改造惩罚 |
-| 不建议使用区域 | 停车、操场等低优先级空间 | 可作为低优先级候选 |
-
-### 属性叠加图层
-
-属性图层可以叠加，一个栅格可以同时具有多个属性。
-
-| 属性 | 含义 | 计算处理 |
-|---|---|---|
-| 住宅出入口 | 居民步行取餐的起点 | 用于计算取餐便利性 |
-| 窗面/敏感区 | 住宅窗户、敏感立面等 | 用于硬排除和低扰民性评分 |
-| 树木/树冠 | 树冠覆盖区域 | 增加改造成本惩罚 |
-| 禁飞/高风险区 | 不适合布置或接近的区域 | 硬排除 |
-| 可整合改造的建筑或设施 | 门岗、驿站、服务点、可改造建筑等 | 可进入候选计算，并提高整合性 |
-
-## 评价指标
-
-工具采用五类 1-5 分指标，5 表示更适宜，1 表示较不适宜。
-
-| 指标 | 说明 |
+| 类型 | 评价中的作用 |
 |---|---|
-| 取餐便利性 | 基于住宅出入口到候选栅格的步行网络距离 |
-| 低扰民性 | 基于到窗面/敏感区的距离和周边建筑密度 |
-| 空间可实施性 | 基于候选点周边可用或可改造空间比例 |
-| 协同整合性 | 基于到可整合改造设施的距离 |
-| 低改造成本 | 基于基底类型和树冠、绿地、停车等惩罚 |
+| 可步行区域 | 主要候选面 |
+| 建筑 | 默认排除 |
+| 可穿行建筑 | 可参与步行网络 |
+| 可步行车行道路 | 可参与步行网络，但不作为设施点 |
+| 不可步行车行道路 | 排除 |
+| 不可步行绿地 | 可作为可改造空间参与评价，但具有改造成本 |
+| 不建议使用区域 | 低优先级候选面 |
 
-最终得分为：
+### 属性图层
+
+属性图层可以叠加。
+
+| 属性 | 评价中的作用 |
+|---|---|
+| 住宅出入口 | 用于计算步行可达性 |
+| 窗面/敏感区 | 用于硬约束排除和扰民性评分 |
+| 树木/树冠 | 增加改造成本惩罚 |
+| 禁飞/高风险区 | 排除 |
+| 可整合改造的建筑或设施 | 可进入候选计算，并提高协同整合性 |
+
+## 评分方法
+
+评价过程分为两步。
+
+1. **硬约束筛选**：排除明显不适宜的栅格，例如高风险区域、车行道路中部、距离敏感窗面过近的区域，以及缺乏局部缓冲空间的区域。
+2. **软评分**：对剩余栅格在五个指标下分别给出 1-5 分。
+
+最终得分计算公式为：
 
 ```text
-总适宜性 = w1*取餐便利性 + w2*低扰民性 + w3*空间可实施性 + w4*协同整合性 + w5*低改造成本
+总适宜性 =
+w1 * 取餐便利性
++ w2 * 低扰民性
++ w3 * 空间可实施性
++ w4 * 协同整合性
++ w5 * 低改造成本
 ```
 
 默认均衡权重：
 
-```text
-取餐便利性 0.25
-低扰民性 0.25
-空间可实施性 0.22
-协同整合性 0.16
-低改造成本 0.12
-```
+| 指标 | 权重 |
+|---|---:|
+| 取餐便利性 | 0.25 |
+| 低扰民性 | 0.25 |
+| 空间可实施性 | 0.22 |
+| 协同整合性 | 0.16 |
+| 低改造成本 | 0.12 |
+
+更多算法说明见 [docs/METHODOLOGY.md](docs/METHODOLOGY.md)。
 
 ## 默认参数
 
@@ -178,75 +278,8 @@ git push -u origin main
 | 设施整合距离 | 60 m |
 | 可实施性半径 | 5 m |
 | 候选缓冲半径 | 3 m |
-| 候选区最低总分 | 4.4 |
+| 候选区阈值 | 4.4 |
 
-## 一键导出内容
+## 许可证
 
-点击“一键导出全部适宜性图”后，会生成：
-
-```text
-00_基底空间类型彩图.png
-01_基底空间类型灰度图.png
-02-06_属性图
-07_总适宜性热力图.png
-08-12_五个单项适宜性热力图
-13_候选区范围图.png
-14_候选区分项均分柱状图.png
-```
-
-## 项目结构
-
-```text
-app_gui.py                 本地桌面 GUI 主程序
-modules/
-  annotation.py            标注图层、颜色、序列化
-  grid.py                  底图和栅格辅助函数
-  parameters.py            默认参数和权重情景
-  scoring.py               适宜性计算核心
-  visualization.py         热力图和导出图渲染
-scripts/
-  build_user_guide_docx.py 生成 Word 使用说明
-  build_section_3_3_docs.py生成论文 3.3 文档
-docs/
-  USER_GUIDE.md            给普通使用者的说明
-  PACKAGING.md             打包 exe 说明
-  METHODOLOGY.md           算法与指标说明
-build_exe.bat              Windows 打包脚本
-publish_to_github.bat      GitHub CLI 发布脚本
-run_gui.bat                Windows 启动脚本
-requirements_gui.txt       GUI 版依赖
-```
-
-## 开发说明
-
-本项目主要使用：
-
-- Python
-- Tkinter
-- NumPy
-- SciPy
-- pandas
-- Pillow
-- Matplotlib
-- PyInstaller
-
-开发时建议使用虚拟环境：
-
-```bash
-python -m venv venv
-venv\Scripts\activate
-pip install -r requirements_gui.txt
-python app_gui.py
-```
-
-## 许可
-
-本项目采用 MIT License。详见 [LICENSE](LICENSE)。
-
-## 当前限制
-
-- 不进行真实无人机空域审批判断。
-- 不进行工程级航线仿真。
-- 不进行精确噪声传播模拟。
-- 底图变换只用于显示参考，不等同于 GIS 坐标配准。
-- 栅格标注适合课程论文和早期方案比较，不能替代专业测绘和工程设计。
+本项目采用 MIT License。

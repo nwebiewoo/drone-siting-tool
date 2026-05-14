@@ -26,7 +26,6 @@ dist/
 app.py
 requirements.txt
 scripts/build_section_3_3_docs.py
-打包与使用说明_给同学.md
 
 # Local data and generated exports
 data/
