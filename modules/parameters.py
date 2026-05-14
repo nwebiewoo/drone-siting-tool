@@ -6,6 +6,7 @@ from copy import deepcopy
 DEFAULT_PARAMS: dict[str, float | bool | str] = {
     "ideal_walking_distance": 50.0,
     "max_walking_distance": 100.0,
+    "entrance_service_radius": 200.0,
     "window_exclusion_distance": 5.0,
     "window_penalty_distance": 30.0,
     "facility_integration_distance": 60.0,
@@ -53,6 +54,7 @@ SCENARIOS: dict[str, dict[str, float]] = {
 PARAM_LABELS: dict[str, str] = {
     "ideal_walking_distance": "理想步行距离（米）",
     "max_walking_distance": "最大可接受步行距离（米）",
+    "entrance_service_radius": "出入口参与计算半径（米）",
     "window_exclusion_distance": "窗面硬排除距离（米）",
     "window_penalty_distance": "窗面扰民惩罚距离（米）",
     "facility_integration_distance": "公共设施整合距离（米）",

@@ -130,6 +130,7 @@ See [docs/METHODOLOGY.md](docs/METHODOLOGY.md) for more details.
 |---|---:|
 | Ideal walking distance | 50 m |
 | Maximum acceptable walking distance | 100 m |
+| Entrance service radius | 200 m |
 | Window exclusion distance | 5 m |
 | Window penalty distance | 30 m |
 | Facility integration distance | 60 m |
@@ -273,6 +274,7 @@ w1 * 取餐便利性
 |---|---:|
 | 理想步行距离 | 50 m |
 | 最大可接受步行距离 | 100 m |
+| 出入口参与计算半径 | 200 m |
 | 窗面硬排除距离 | 5 m |
 | 窗面惩罚距离 | 30 m |
 | 设施整合距离 | 60 m |

@@ -162,7 +162,7 @@ def _aggregate_entrance_distance(
     entrances: np.ndarray,
     cell_size: float,
     allow_vehicle_road: bool,
-    max_distance: float,
+    service_radius: float,
 ) -> tuple[np.ndarray, np.ndarray]:
     nearest = _multi_source_dijkstra(base_layer, entrances, cell_size, allow_vehicle_road)
     passable, cost = _passable_and_cost(base_layer, allow_vehicle_road)
@@ -174,21 +174,21 @@ def _aggregate_entrance_distance(
     if len(points) > 80:
         points = points[:80]
 
-    total = np.zeros(base_layer.shape, dtype=np.float32)
+    total = np.zeros(base_layer.shape, dtype=np.float64)
     covered = np.zeros(base_layer.shape, dtype=np.float32)
     for row, col in points:
         source = np.zeros(base_layer.shape, dtype=bool)
         source[row, col] = True
         dist = _dijkstra_from_sources(passable, cost, source, cell_size)
-        within = dist <= max_distance
+        within = dist <= service_radius
         total[within] += dist[within]
         covered[within] += 1.0
 
-    entrance_count = max(float(len(points)), 1.0)
-    missing = entrance_count - covered
-    aggregate = (total + missing * max_distance * 1.5) / entrance_count
-    aggregate[covered == 0] = nearest[covered == 0]
-    return aggregate.astype(np.float32), covered / entrance_count
+    aggregate = np.full(base_layer.shape, np.inf, dtype=np.float32)
+    has_local_entrance = covered > 0
+    aggregate[has_local_entrance] = (total[has_local_entrance] / covered[has_local_entrance]).astype(np.float32)
+    aggregate[~has_local_entrance] = nearest[~has_local_entrance]
+    return aggregate, has_local_entrance.astype(np.float32)
 
 
 def _accessibility_score(
@@ -358,7 +358,7 @@ def calculate_suitability(
         attrs["residential_entrance"],
         cell_size,
         bool(params.get("allow_vehicle_road_for_walking", True)),
-        float(params["max_walking_distance"]),
+        float(params.get("entrance_service_radius", 200.0)),
     )
 
     buffer_available = candidate_base
