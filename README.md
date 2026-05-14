@@ -94,6 +94,8 @@ Attribute layers can overlap.
 | No-fly / high-risk area | Excluded |
 | Integrable or redevelopable facility | Can become a candidate surface and improves integration |
 
+When a building cell is marked as an integrable or redevelopable facility, it is treated as a converted walkable/open surface during evaluation. Window-sensitive cells and residential entrances located inside that redevelopable building area are ignored in the accessibility and disturbance calculations.
+
 ## Scoring Method
 
 The evaluation has two steps.
@@ -237,6 +239,8 @@ LICENSE                    MIT 许可证
 | 树木/树冠 | 增加改造成本惩罚 |
 | 禁飞/高风险区 | 排除 |
 | 可整合改造的建筑或设施 | 可进入候选计算，并提高协同整合性 |
+
+当建筑格被标注为“可整合改造的建筑或设施”时，它在评价中会按改造后的可步行/开放空间处理。位于这片可改造建筑范围内的窗面/敏感区和住宅出入口不会参与取餐便利性和低扰民性计算。
 
 ## 评分方法
 

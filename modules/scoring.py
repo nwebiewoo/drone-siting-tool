@@ -342,6 +342,9 @@ def calculate_suitability(
     reusable_building = attrs["integration_redevelopment"] & (
         (base_layer == building_code) | (base_layer == permeable_building_code)
     )
+    effective_window_sensitive = attrs["window_sensitive"] & ~reusable_building
+    effective_entrances = attrs["residential_entrance"] & ~reusable_building
+    effective_buildings = building_mask(base_layer) & ~reusable_building
     candidate_base |= reusable_building
     excluded_base = (
         ((base_layer == building_code) & ~reusable_building)
@@ -349,13 +352,13 @@ def calculate_suitability(
         | (base_layer == road_walkable_code)
         | (base_layer == road_unwalkable_code)
     )
-    window_distance = _distance_to(attrs["window_sensitive"], cell_size)
+    window_distance = _distance_to(effective_window_sensitive, cell_size)
     facility_distance = _distance_to(attrs["integration_redevelopment"], cell_size)
     network_base = base_layer.copy()
-    network_base[reusable_building] = discouraged_code
+    network_base[reusable_building] = walkable_code
     accessibility_distance, entrance_coverage_ratio = _aggregate_entrance_distance(
         network_base,
-        attrs["residential_entrance"],
+        effective_entrances,
         cell_size,
         bool(params.get("allow_vehicle_road_for_walking", True)),
         float(params.get("entrance_service_radius", 200.0)),
@@ -363,7 +366,7 @@ def calculate_suitability(
 
     buffer_available = candidate_base
     buffer_ratio = _local_ratio(buffer_available, float(params["candidate_buffer_radius"]), cell_size)
-    building_ratio = _local_ratio(building_mask(base_layer), float(params["window_penalty_distance"]), cell_size)
+    building_ratio = _local_ratio(effective_buildings, float(params["window_penalty_distance"]), cell_size)
     feasibility_ratio = _local_ratio(buffer_available, float(params["feasibility_radius"]), cell_size)
 
     hard = (
