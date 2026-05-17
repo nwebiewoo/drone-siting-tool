@@ -1,6 +1,6 @@
 # Contributing
 
-This project is a course-level prototype. Contributions should keep the tool simple, readable, and easy to inspect.
+Contributions should keep the tool simple, readable, and easy to inspect.
 
 ## Development Setup
 

@@ -2,44 +2,64 @@
 
 **中文说明见下方。**
 
-This repository contains a lightweight desktop prototype for evaluating potential locations of drone delivery receiving facilities in mature residential communities. It is designed for course-level research, early-stage spatial analysis, and methodological demonstration.
+A desktop application for grid-based siting evaluation of drone delivery receiving facilities in mature residential communities.
 
-The tool uses a rule-based raster grid rather than a full GIS workflow. Users can import a base map, annotate spatial layers on a regular grid, adjust evaluation parameters, calculate suitability scores, and export heatmaps and candidate zones.
+The application supports raster-based spatial annotation, parameterized suitability scoring, candidate-zone clustering, and map export. It is intended for early-stage planning analysis where fixed receiving facilities such as pickup cabinets, service nodes, or integrated delivery points need to be compared within a community-scale environment.
 
-## Features
+## Overview
 
-- Import a reference base map for manual annotation.
-- Define grid size and cell resolution, such as 1 m/cell or 0.5 m/cell.
-- Annotate mutually exclusive base space types.
-- Annotate overlapping attribute layers.
-- Edit with single-cell painting, circular brush, rectangle, polygon, rotated rectangle, and selection move tools.
-- Pan and zoom the annotation canvas.
-- Save and load project files.
-- Calculate five suitability indicators:
-  - Accessibility
-  - Low disturbance
-  - Physical feasibility
-  - Facility integration
-  - Low renovation cost
-- Generate total suitability and single-indicator heatmaps.
+- Import a reference base map and define a regular grid.
+- Annotate mutually exclusive base space types and overlapping attribute layers.
+- Edit with single-cell, brush, rectangle, polygon, rotated rectangle, and move-selection tools.
+- Configure evaluation parameters and weighting scenarios.
+- Calculate five suitability indicators and a weighted final score.
 - Cluster high-scoring cells into candidate zones.
-- Export base maps, attribute maps, heatmaps, candidate-zone maps, and candidate-zone summary charts.
+- Export base maps, attribute maps, heatmaps, candidate-zone maps, and summary charts.
 
-## Intended Use
+## Suitability Indicators
 
-The tool is intended for preliminary siting evaluation of:
+- `Accessibility`
+- `Low Disturbance`
+- `Physical Feasibility`
+- `Facility Integration`
+- `Low Renovation Cost`
 
-- drone delivery pickup cabinets;
-- fixed receiving points;
-- community pickup locations;
-- small receiving facilities integrated with gatehouses, parcel stations, or service rooms.
+The final score is calculated as:
 
-It is not intended for:
+```text
+Final Score =
+w1 * Accessibility
++ w2 * Low Disturbance
++ w3 * Physical Feasibility
++ w4 * Facility Integration
++ w5 * Low Renovation Cost
+```
 
-- regulatory airspace approval;
-- engineering-level drone route simulation;
-- precise acoustic simulation;
-- legally binding facility placement decisions.
+## Key Spatial Layers
+
+### Base Space Types
+
+| Type | Role |
+|---|---|
+| Walkable area | Primary candidate surface |
+| Building | Excluded by default |
+| Permeable building | Participates in the walking network |
+| Walkable vehicle road | Passable, but not a facility location |
+| Non-walkable vehicle road | Excluded |
+| Non-walkable green space | Convertible with renovation penalty |
+| Not-recommended area | Low-priority candidate surface |
+
+### Attribute Layers
+
+| Attribute | Role |
+|---|---|
+| Residential entrance | Origin set for walking accessibility |
+| Window / sensitive facade | Used for exclusion and disturbance scoring |
+| Tree canopy | Adds renovation penalty |
+| No-fly / high-risk area | Excluded |
+| Integrable or redevelopable facility | Candidate-supporting and integration-supporting surface |
+
+When a building cell is marked as an integrable or redevelopable facility, it is evaluated as a converted walkable/open surface. Window-sensitive cells and residential entrances inside that redevelopable building area are removed from disturbance and accessibility calculations.
 
 ## Installation
 
@@ -66,66 +86,6 @@ requirements_gui.txt       Runtime dependencies
 LICENSE                    MIT License
 ```
 
-## Spatial Layers
-
-### Base Space Types
-
-Each grid cell can have only one base type.
-
-| Type | Role in Evaluation |
-|---|---|
-| Walkable area | Main candidate surface |
-| Building | Excluded by default |
-| Permeable building | Can participate in the walking network |
-| Walkable vehicle road | Can participate in walking network, not a facility location |
-| Non-walkable vehicle road | Excluded |
-| Non-walkable green space | Can be considered as convertible space with renovation cost |
-| Not-recommended area | Low-priority candidate surface |
-
-### Attribute Layers
-
-Attribute layers can overlap.
-
-| Attribute | Role in Evaluation |
-|---|---|
-| Residential entrance | Origins for walking accessibility calculation |
-| Window / sensitive facade | Used for exclusion and disturbance scoring |
-| Tree canopy | Adds renovation penalty |
-| No-fly / high-risk area | Excluded |
-| Integrable or redevelopable facility | Can become a candidate surface and improves integration |
-
-When a building cell is marked as an integrable or redevelopable facility, it is treated as a converted walkable/open surface during evaluation. Window-sensitive cells and residential entrances located inside that redevelopable building area are ignored in the accessibility and disturbance calculations.
-
-## Scoring Method
-
-The evaluation has two steps.
-
-1. **Hard constraints** remove clearly unsuitable cells, such as high-risk areas, vehicle-road carriageways, cells too close to sensitive windows, and cells without sufficient local buffer space.
-2. **Soft scoring** assigns each remaining cell a score from 1 to 5 under five indicators.
-
-The final score is calculated as:
-
-```text
-Final Score =
-w1 * Accessibility
-+ w2 * Low Disturbance
-+ w3 * Physical Feasibility
-+ w4 * Facility Integration
-+ w5 * Low Renovation Cost
-```
-
-Default balanced weights:
-
-| Indicator | Weight |
-|---|---:|
-| Accessibility | 0.25 |
-| Low disturbance | 0.25 |
-| Physical feasibility | 0.22 |
-| Facility integration | 0.16 |
-| Low renovation cost | 0.12 |
-
-See [docs/METHODOLOGY.md](docs/METHODOLOGY.md) for more details.
-
 ## Default Parameters
 
 | Parameter | Default |
@@ -140,52 +100,76 @@ See [docs/METHODOLOGY.md](docs/METHODOLOGY.md) for more details.
 | Candidate buffer radius | 3 m |
 | Candidate-zone threshold | 4.4 |
 
+## Documentation
+
+- [Methodology](docs/METHODOLOGY.md)
+
 ## License
 
-This project is released under the MIT License.
+Released under the MIT License.
 
 ---
 
 # 无人机配送设施选址评估工具
 
-本仓库是一个面向成熟居住社区无人机配送接收设施选址评估的轻量级桌面原型工具。它适用于课程论文、早期空间分析和方法展示。
+一个面向成熟居住社区无人机配送接收设施选址分析的桌面应用。
 
-工具采用基于规则的栅格评价方法，而不是完整 GIS 流程。用户可以导入底图，在规则栅格上手动标注空间图层，调整评价参数，计算适宜性得分，并导出热力图和候选区。
+该应用支持基于规则栅格的空间标注、参数化适宜性评分、候选区聚类和图件导出，适用于社区尺度内固定接收设施的前期空间比较分析，例如取餐柜、服务节点或可整合的接收设施。
 
-## 主要功能
+## 功能概览
 
-- 导入底图作为标注参考。
-- 设置栅格规模和单元格分辨率，例如 1 米/格或 0.5 米/格。
-- 标注互斥的基底空间类型。
-- 标注可叠加的属性图层。
-- 支持单格、圆形笔刷、矩形、多边形、旋转矩形和选区移动。
-- 支持画布平移和缩放。
-- 支持项目保存和读取。
-- 计算五类适宜性指标：
-  - 取餐便利性
-  - 低扰民性
-  - 空间可实施性
-  - 协同整合性
-  - 低改造成本
-- 生成总适宜性热力图和单项适宜性热力图。
+- 导入底图并定义规则栅格。
+- 标注互斥的基底空间类型和可叠加的属性图层。
+- 支持单格、笔刷、矩形、多边形、旋转矩形和选区移动。
+- 配置评价参数和权重情景。
+- 计算五类适宜性指标及加权总分。
 - 将高分栅格聚类为候选区。
-- 导出基底图、属性图、热力图、候选区图和候选区分项统计图。
+- 导出基底图、属性图、热力图、候选区图和统计图。
 
-## 适用范围
+## 适宜性指标
 
-本工具用于初步评价以下设施的潜在位置：
+- `取餐便利性`
+- `低扰民性`
+- `空间可实施性`
+- `协同整合性`
+- `低改造成本`
 
-- 无人机配送柜；
-- 固定接收点；
-- 社区取餐点；
-- 与门岗、快递驿站、社区服务空间整合的小型接收设施。
+总适宜性公式为：
 
-本工具不用于：
+```text
+总适宜性 =
+w1 * 取餐便利性
++ w2 * 低扰民性
++ w3 * 空间可实施性
++ w4 * 协同整合性
++ w5 * 低改造成本
+```
 
-- 真实空域审批；
-- 工程级无人机航线仿真；
-- 精确噪声传播模拟；
-- 具有法律效力的设施落位决策。
+## 主要空间图层
+
+### 基底空间类型
+
+| 类型 | 作用 |
+|---|---|
+| 可步行区域 | 主要候选面 |
+| 建筑 | 默认排除 |
+| 可穿行建筑 | 参与步行网络 |
+| 可步行车行道路 | 可通行，但不作为设施点 |
+| 不可步行车行道路 | 排除 |
+| 不可步行绿地 | 可改造参与，但有改造惩罚 |
+| 不建议使用区域 | 低优先级候选面 |
+
+### 属性图层
+
+| 属性 | 作用 |
+|---|---|
+| 住宅出入口 | 步行可达性起点 |
+| 窗面/敏感区 | 用于排除与扰民性评分 |
+| 树木/树冠 | 增加改造惩罚 |
+| 禁飞/高风险区 | 排除 |
+| 可整合改造的建筑或设施 | 支持进入候选并提高整合性 |
+
+当建筑格被标注为“可整合改造的建筑或设施”时，它在评价中按改造后的可步行/开放空间处理。位于该范围内的窗面/敏感区和住宅出入口不会参与低扰民性和取餐便利性计算。
 
 ## 安装与运行
 
@@ -212,66 +196,6 @@ requirements_gui.txt       运行依赖
 LICENSE                    MIT 许可证
 ```
 
-## 空间图层
-
-### 基底空间类型
-
-每个栅格只能属于一种基底空间类型。
-
-| 类型 | 评价中的作用 |
-|---|---|
-| 可步行区域 | 主要候选面 |
-| 建筑 | 默认排除 |
-| 可穿行建筑 | 可参与步行网络 |
-| 可步行车行道路 | 可参与步行网络，但不作为设施点 |
-| 不可步行车行道路 | 排除 |
-| 不可步行绿地 | 可作为可改造空间参与评价，但具有改造成本 |
-| 不建议使用区域 | 低优先级候选面 |
-
-### 属性图层
-
-属性图层可以叠加。
-
-| 属性 | 评价中的作用 |
-|---|---|
-| 住宅出入口 | 用于计算步行可达性 |
-| 窗面/敏感区 | 用于硬约束排除和扰民性评分 |
-| 树木/树冠 | 增加改造成本惩罚 |
-| 禁飞/高风险区 | 排除 |
-| 可整合改造的建筑或设施 | 可进入候选计算，并提高协同整合性 |
-
-当建筑格被标注为“可整合改造的建筑或设施”时，它在评价中会按改造后的可步行/开放空间处理。位于这片可改造建筑范围内的窗面/敏感区和住宅出入口不会参与取餐便利性和低扰民性计算。
-
-## 评分方法
-
-评价过程分为两步。
-
-1. **硬约束筛选**：排除明显不适宜的栅格，例如高风险区域、车行道路中部、距离敏感窗面过近的区域，以及缺乏局部缓冲空间的区域。
-2. **软评分**：对剩余栅格在五个指标下分别给出 1-5 分。
-
-最终得分计算公式为：
-
-```text
-总适宜性 =
-w1 * 取餐便利性
-+ w2 * 低扰民性
-+ w3 * 空间可实施性
-+ w4 * 协同整合性
-+ w5 * 低改造成本
-```
-
-默认均衡权重：
-
-| 指标 | 权重 |
-|---|---:|
-| 取餐便利性 | 0.25 |
-| 低扰民性 | 0.25 |
-| 空间可实施性 | 0.22 |
-| 协同整合性 | 0.16 |
-| 低改造成本 | 0.12 |
-
-更多算法说明见 [docs/METHODOLOGY.md](docs/METHODOLOGY.md)。
-
 ## 默认参数
 
 | 参数 | 默认值 |
@@ -285,6 +209,10 @@ w1 * 取餐便利性
 | 可实施性半径 | 5 m |
 | 候选缓冲半径 | 3 m |
 | 候选区阈值 | 4.4 |
+
+## 文档
+
+- [方法说明](docs/METHODOLOGY.md)
 
 ## 许可证
 

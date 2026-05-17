@@ -30,6 +30,7 @@ scripts/build_section_3_3_docs.py
 # Local data and generated exports
 data/
 exports/
+out/
 *.log
 
 # OS files

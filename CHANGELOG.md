@@ -2,7 +2,7 @@
 
 ## 0.1.0
 
-Initial MVP release.
+Initial public release.
 
 - Added local Tkinter GUI for grid-based annotation.
 - Added base layer and attribute layer editing.
